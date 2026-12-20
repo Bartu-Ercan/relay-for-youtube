@@ -1,0 +1,63 @@
+{
+  "extName": {
+    "message": "Relay for YouTube"
+  },
+  "extDescription": {
+    "message": "Browse YouTube on one Google account and watch videos on another, without switching by hand."
+  },
+  "lede": {
+    "message": "Browse your home feed on one account. Videos you open in a new tab play on the other."
+  },
+  "toggleLabel": {
+    "message": "Turn Relay on or off"
+  },
+  "browseRole": {
+    "message": "You browse on"
+  },
+  "watchRole": {
+    "message": "You watch on"
+  },
+  "changeAccount": {
+    "message": "Change account"
+  },
+  "accountAt": {
+    "message": "Account $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "accountAtHint": {
+    "message": "Number $N$ in Google's account menu",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "accountsUnavailable": {
+    "message": "Couldn't read your Google accounts. Pick each one by its position in Google's account menu."
+  },
+  "sameAccount": {
+    "message": "Both are the same account, so Relay has nothing to switch."
+  },
+  "appliesToNew": {
+    "message": "Saved. Tabs you open from now on use this."
+  },
+  "statusWatch": {
+    "message": "This tab plays on your watch account"
+  },
+  "statusBrowse": {
+    "message": "This tab is on your browse account"
+  },
+  "statusYoutube": {
+    "message": "Open a video with ⌘-click to watch it on the other account"
+  },
+  "statusOther": {
+    "message": "Open YouTube to start"
+  },
+  "statusOff": {
+    "message": "Relay is off. YouTube uses whichever account you last picked."
+  }
+}

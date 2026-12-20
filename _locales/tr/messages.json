@@ -1,0 +1,63 @@
+{
+  "extName": {
+    "message": "Relay for YouTube"
+  },
+  "extDescription": {
+    "message": "YouTube'da bir Google hesabıyla gez, videoları diğer hesapta izle; elle hesap değiştirmeden."
+  },
+  "lede": {
+    "message": "Ana sayfada bir hesapla gez. Yeni sekmede açtığın videolar diğer hesapta oynar."
+  },
+  "toggleLabel": {
+    "message": "Relay'i aç veya kapat"
+  },
+  "browseRole": {
+    "message": "Gezdiğin hesap"
+  },
+  "watchRole": {
+    "message": "İzlediğin hesap"
+  },
+  "changeAccount": {
+    "message": "Hesabı değiştir"
+  },
+  "accountAt": {
+    "message": "Hesap $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "accountAtHint": {
+    "message": "Google hesap menüsünde $N$. sırada",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "accountsUnavailable": {
+    "message": "Google hesapların okunamadı. Her birini Google hesap menüsündeki sırasına göre seç."
+  },
+  "sameAccount": {
+    "message": "İki hesap aynı, Relay'in değiştireceği bir şey yok."
+  },
+  "appliesToNew": {
+    "message": "Kaydedildi. Bundan sonra açtığın sekmeler bu ayarı kullanır."
+  },
+  "statusWatch": {
+    "message": "Bu sekme izleme hesabında oynuyor"
+  },
+  "statusBrowse": {
+    "message": "Bu sekme gezinme hesabında"
+  },
+  "statusYoutube": {
+    "message": "Videoyu ⌘-tık ile aç, diğer hesapta oynasın"
+  },
+  "statusOther": {
+    "message": "Başlamak için YouTube'u aç"
+  },
+  "statusOff": {
+    "message": "Relay kapalı. YouTube en son seçtiğin hesabı kullanır."
+  }
+}

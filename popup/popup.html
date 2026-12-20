@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Relay</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="top">
+    <h1 class="mark">Relay</h1>
+    <button class="switch" id="toggle" role="switch" aria-checked="true" data-i18n-label="toggleLabel"><span class="knob"></span></button>
+  </header>
+  <p class="lede" data-i18n="lede"></p>
+
+  <section class="relay" id="relay">
+    <div class="track" aria-hidden="true"><span class="baton"></span></div>
+    <div class="seat" data-seat="browse"></div>
+    <div class="seat" data-seat="watch"></div>
+  </section>
+
+  <p class="note" id="note" role="status" hidden></p>
+
+  <footer class="status" id="status">
+    <span class="lamp" aria-hidden="true"></span>
+    <span id="statusText"></span>
+  </footer>
+
+  <script type="module" src="popup.js"></script>
+</body>
+</html>
