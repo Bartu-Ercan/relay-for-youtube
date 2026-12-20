@@ -27,15 +27,11 @@ export function parseListAccounts(text) {
 
 /** @returns {Promise<Account[]>} never rejects; an empty list means "pick by number". */
 export async function fetchAccounts() {
-  for (const method of ['GET', 'POST']) {
-    try {
-      const res = await fetch(LIST_ACCOUNTS_URL, { method, credentials: 'include', cache: 'no-store' });
-      if (!res.ok) continue;
-      const accounts = parseListAccounts(await res.text());
-      if (accounts.length) return accounts;
-    } catch {
-      // network or CORS failure: try the next method, then fall back to manual picking
-    }
+  try {
+    // Only POST works; GET answers 400. The background rule strips the Origin header Google rejects.
+    const res = await fetch(LIST_ACCOUNTS_URL, { method: 'POST', credentials: 'include', cache: 'no-store' });
+    return res.ok ? parseListAccounts(await res.text()) : [];
+  } catch {
+    return [];
   }
-  return [];
 }

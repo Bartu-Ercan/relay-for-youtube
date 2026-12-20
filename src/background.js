@@ -1,4 +1,4 @@
-import { buildRules, RULE_IDS, authuserOf } from './rules.js';
+import { buildRules, accountsRule, RULE_IDS, ACCOUNTS_RULE_ID, authuserOf } from './rules.js';
 import { getSettings } from './settings.js';
 
 const YOUTUBE_TABS = ['https://www.youtube.com/*', 'https://youtube.com/*', 'https://m.youtube.com/*'];
@@ -6,7 +6,10 @@ const LIVE_COLOR = '#F29D0B';
 
 async function syncRules() {
   const settings = await getSettings();
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: RULE_IDS, addRules: buildRules(settings) });
+  await chrome.declarativeNetRequest.updateDynamicRules({
+    removeRuleIds: [...RULE_IDS, ACCOUNTS_RULE_ID],
+    addRules: [...buildRules(settings), accountsRule(chrome.runtime.id)],
+  });
   return settings;
 }
 

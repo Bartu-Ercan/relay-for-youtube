@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRules, authuserOf, isWatchUrl, RULE_IDS, WATCH_RE, BROWSE_RE, HAS_AUTHUSER_RE } from '../src/rules.js';
+import { buildRules, authuserOf, isWatchUrl, accountsRule, RULE_IDS, ACCOUNTS_RULE_ID, WATCH_RE, BROWSE_RE, HAS_AUTHUSER_RE } from '../src/rules.js';
 
 const on = { enabled: true, browseIndex: 0, watchIndex: 1 };
 const re = (s) => new RegExp(s);
@@ -50,4 +50,14 @@ test('authuserOf and isWatchUrl', () => {
   assert.equal(authuserOf('not a url'), null);
   assert.ok(isWatchUrl('https://www.youtube.com/shorts/abc'));
   assert.ok(!isWatchUrl('https://www.youtube.com/'));
+});
+
+test('account list request drops the Origin header, only for this extension', () => {
+  const rule = accountsRule('abcdefghijklmnop');
+  assert.equal(rule.id, ACCOUNTS_RULE_ID);
+  assert.ok(!RULE_IDS.includes(ACCOUNTS_RULE_ID));
+  assert.deepEqual(rule.action, { type: 'modifyHeaders', requestHeaders: [{ header: 'origin', operation: 'remove' }] });
+  assert.deepEqual(rule.condition.initiatorDomains, ['abcdefghijklmnop']);
+  assert.equal(rule.condition.urlFilter, '|https://accounts.google.com/ListAccounts');
+  assert.deepEqual(rule.condition.resourceTypes, ['xmlhttprequest']);
 });

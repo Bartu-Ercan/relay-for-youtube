@@ -14,6 +14,9 @@ export const HAS_AUTHUSER_RE = `${HOST}/[^#]*[?&]authuser=`;
 
 export const RULE_IDS = [1, 2, 3];
 
+/** Always-on rule that lets the popup read the signed-in accounts. */
+export const ACCOUNTS_RULE_ID = 10;
+
 const MAIN_FRAME = ['main_frame'];
 
 const redirectTo = (index) => ({
@@ -32,6 +35,24 @@ export function buildRules({ enabled, browseIndex, watchIndex }) {
     { id: 2, priority: 2, action: redirectTo(watchIndex), condition: { regexFilter: WATCH_RE, resourceTypes: MAIN_FRAME } },
     { id: 3, priority: 1, action: redirectTo(browseIndex), condition: { regexFilter: BROWSE_RE, resourceTypes: MAIN_FRAME } },
   ];
+}
+
+/**
+ * Google answers 403 to a ListAccounts request that carries `Origin: chrome-extension://…`,
+ * so drop that header for this extension's own request and nothing else.
+ * @param {string} extensionId
+ */
+export function accountsRule(extensionId) {
+  return {
+    id: ACCOUNTS_RULE_ID,
+    priority: 1,
+    action: { type: 'modifyHeaders', requestHeaders: [{ header: 'origin', operation: 'remove' }] },
+    condition: {
+      urlFilter: '|https://accounts.google.com/ListAccounts',
+      initiatorDomains: [extensionId],
+      resourceTypes: ['xmlhttprequest'],
+    },
+  };
 }
 
 /** @returns {number|null} the account index a YouTube URL is pinned to. */

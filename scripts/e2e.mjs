@@ -38,6 +38,17 @@ await check('https://youtu.be/dQw4w9WgXcQ', 'authuser=1');
 await check('https://www.youtube.com/', 'authuser=0');
 await check('https://www.youtube.com/watch?v=dQw4w9WgXcQ&authuser=0', 'authuser=0');
 
+{
+  // The popup must be able to read the account list (Google rejects the extension's Origin header with 403).
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${id}/popup/popup.html`);
+  const status = await page.evaluate(async () => (await fetch('https://accounts.google.com/ListAccounts?gpsia=1&source=ChromiumBrowser&json=standard', { method: 'POST', credentials: 'include' })).status);
+  const ok = status === 200;
+  if (!ok) failures++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} account list request from the popup\n   status: ${status}`);
+  await page.close();
+}
+
 if (shots) {
   // Fake two signed-in accounts so the popup can be seen in its normal state.
   await context.route('https://accounts.google.com/ListAccounts*', (route) => route.fulfill({
