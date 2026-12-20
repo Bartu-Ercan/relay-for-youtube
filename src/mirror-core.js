@@ -39,6 +39,21 @@
   }
 
   /**
+   * Recognises YouTube's own like / remove-like / dislike API calls.
+   * @returns {{action: 'like'|'removelike'|'dislike', videoId: string} | null}
+   */
+  function likeAction(url, bodyText) {
+    const match = String(url).match(/\/youtubei\/v1\/like\/(like|removelike|dislike)(?:[?#]|$)/);
+    if (!match || typeof bodyText !== 'string') return null;
+    try {
+      const videoId = JSON.parse(bodyText)?.target?.videoId;
+      return typeof videoId === 'string' && videoId ? { action: match[1], videoId } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * Feed it a sample of the player a few times a second. It returns
    * { type: 'mark', videoId, st, et } once real playback passes the threshold, then
    * { type: 'progress', videoId, st, et } for each further stretch of watching.
@@ -82,5 +97,5 @@
     }
   }
 
-  root.RelayMirrorCore = { makeCpn, statsUrl, videoIdFrom, WatchTracker };
+  root.RelayMirrorCore = { makeCpn, statsUrl, videoIdFrom, likeAction, WatchTracker };
 })(globalThis);

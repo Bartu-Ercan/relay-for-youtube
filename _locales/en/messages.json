@@ -73,7 +73,7 @@
     "message": "Keep your browse account learning"
   },
   "mirrorHint": {
-    "message": "Videos you watch also go into its history."
+    "message": "Watches and likes count for it too."
   },
   "theme_auto": {
     "message": "Theme: match the system"
@@ -83,5 +83,48 @@
   },
   "theme_dark": {
     "message": "Theme: dark"
+  },
+  "lastWatch": {
+    "message": "Added to history: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastLike": {
+    "message": "Liked: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastUnlike": {
+    "message": "Like removed: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastDislike": {
+    "message": "Disliked: $N$",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastFailed": {
+    "message": "The last copy didn't go through. YouTube may have changed something."
+  },
+  "updateAvailable": {
+    "message": "Relay $N$ is out. Download it",
+    "placeholders": {
+      "n": {
+        "content": "$1"
+      }
+    }
   }
 }

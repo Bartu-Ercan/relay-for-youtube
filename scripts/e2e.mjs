@@ -65,6 +65,42 @@ await check('https://www.youtube.com/watch?v=dQw4w9WgXcQ&authuser=0', 'authuser=
 }
 
 {
+  // Likes: a rating that succeeds on the watch account is repeated for the browse account.
+  // Signed out here, so pretend this page is the watch account and answer YouTube's like API ourselves.
+  await worker.evaluate(() => chrome.storage.sync.set({ browseIndex: 1, watchIndex: 0 }));
+  await context.addCookies([{ name: 'SAPISID', value: 'relay-e2e', domain: '.youtube.com', path: '/', secure: true }]);
+  const calls = [];
+  await context.route('https://www.youtube.com/youtubei/v1/like/**', async (route) => {
+    const req = route.request();
+    calls.push({ authUser: req.headers()['x-goog-authuser'] ?? null, auth: (req.headers().authorization ?? '').split(' ')[0], videoId: JSON.parse(req.postData() || '{}').target?.videoId });
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+  });
+  const page = await context.newPage();
+  await page.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.ytcfg?.get?.('INNERTUBE_CONTEXT'), null, { timeout: 30000 });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => fetch('/youtubei/v1/like/like?prettyPrint=false', { method: 'POST', body: JSON.stringify({ context: ytcfg.get('INNERTUBE_CONTEXT'), target: { videoId: 'fetchVid' } }) }));
+  await page.evaluate(() => new Promise((resolve) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/youtubei/v1/like/removelike');
+    x.onloadend = resolve;
+    x.send(JSON.stringify({ context: ytcfg.get('INNERTUBE_CONTEXT'), target: { videoId: 'xhrVid' } }));
+  }));
+  await page.waitForTimeout(1500);
+  const last = await worker.evaluate(() => chrome.storage.local.get('lastMirror').then((r) => r.lastMirror));
+  const mirrored = calls.filter((c) => c.authUser === '1');
+  const ok = mirrored.length === 2 && mirrored.every((c) => c.auth === 'SAPISIDHASH')
+    && mirrored.map((c) => c.videoId).sort().join() === 'fetchVid,xhrVid' && calls.length === 4
+    && last?.kind === 'removelike' && last.ok === true;
+  if (!ok) failures++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} likes are repeated for the browse account (fetch and XHR)\n   ${JSON.stringify(calls)} last: ${JSON.stringify(last && { kind: last.kind, ok: last.ok })}`);
+  await context.unroute('https://www.youtube.com/youtubei/v1/like/**');
+  await context.clearCookies({ name: 'SAPISID' });
+  await worker.evaluate(() => chrome.storage.sync.set({ browseIndex: 0, watchIndex: 1 }));
+  await page.close();
+}
+
+{
   // Right-click menu, driven through the worker because automation can't open native menus.
   const page = await context.newPage();
   await page.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ', { waitUntil: 'domcontentloaded' });
@@ -108,6 +144,12 @@ if (shots) {
       ['gaia.l.a', 1, 'Bartu Ercan', 'bartu.premium@example.com', '', 0, 0, 1],
     ]]),
   }));
+  // A newer release on GitHub shows a download link.
+  await context.route('https://api.github.com/repos/Bartu-Ercan/relay-for-youtube/releases/latest', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ tag_name: 'v9.9.9', html_url: 'https://github.com/Bartu-Ercan/relay-for-youtube/releases/tag/v9.9.9' }),
+  }));
+  await worker.evaluate(() => chrome.storage.local.remove('updateCheck'));
   const popup = await context.newPage();
   await popup.setViewportSize({ width: 340, height: 420 });
   const errors = [];
@@ -139,6 +181,13 @@ if (shots) {
   await popup.click('#toggle');
   await popup.waitForTimeout(400);
   await popup.screenshot({ path: path.join(shots, 'popup-off.png'), fullPage: true });
+  const update = await popup.evaluate(() => { const a = document.querySelector('#update'); return { shown: !a.hidden, text: a.textContent, href: a.href }; });
+  const updateOk = update.shown && update.text.includes('9.9.9') && update.href.endsWith('/v9.9.9');
+  if (!updateOk) failures++;
+  console.log(`${updateOk ? 'PASS' : 'FAIL'} newer release shows a download link\n   ${JSON.stringify(update)}`);
+  const lastShown = await popup.evaluate(() => !document.querySelector('#lastMirror').hidden);
+  if (!lastShown) failures++;
+  console.log(`${lastShown ? 'PASS' : 'FAIL'} popup shows the last copied rating`);
   console.log('popup errors:', errors.length ? errors : 'none');
 }
 

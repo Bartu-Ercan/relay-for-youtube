@@ -9,6 +9,17 @@
   }
 
   document.addEventListener('relay:hello', send);
+
+  // The page script reports each copied watch or rating; the popup shows the latest one.
+  const KINDS = ['watch', 'like', 'removelike', 'dislike'];
+  document.addEventListener('relay:mirrored', (event) => {
+    let detail;
+    try { detail = JSON.parse(event.detail); } catch { return; }
+    if (!KINDS.includes(detail?.kind) || typeof detail.videoId !== 'string') return;
+    chrome.storage.local.set({
+      lastMirror: { kind: detail.kind, videoId: detail.videoId, ok: Boolean(detail.ok), title: String(detail.title ?? '').slice(0, 200), at: Date.now() },
+    });
+  });
   chrome.storage.onChanged.addListener((_changes, area) => { if (area === 'sync') send(); });
   send();
 })();

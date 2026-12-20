@@ -98,3 +98,15 @@ test('content/bridge.js defaults match src/settings.js', async () => {
   const bridge = vm.runInNewContext(`(${src.match(/const DEFAULTS = (\{[^}]+\})/)[1]})`);
   for (const [key, value] of Object.entries(bridge)) assert.equal(value, DEFAULTS[key], key);
 });
+
+test('likeAction recognises YouTube rating calls', () => {
+  const { likeAction } = sandbox.RelayMirrorCore;
+  const body = JSON.stringify({ context: {}, target: { videoId: 'abc' } });
+  assert.deepEqual({ ...likeAction('https://www.youtube.com/youtubei/v1/like/like?prettyPrint=false', body) }, { action: 'like', videoId: 'abc' });
+  assert.deepEqual({ ...likeAction('/youtubei/v1/like/removelike', body) }, { action: 'removelike', videoId: 'abc' });
+  assert.deepEqual({ ...likeAction('/youtubei/v1/like/dislike', body) }, { action: 'dislike', videoId: 'abc' });
+  assert.equal(likeAction('/youtubei/v1/next', body), null);
+  assert.equal(likeAction('/youtubei/v1/like/like', 'not json'), null);
+  assert.equal(likeAction('/youtubei/v1/like/like', JSON.stringify({ target: {} })), null);
+  assert.equal(likeAction('/youtubei/v1/like/like', undefined), null);
+});

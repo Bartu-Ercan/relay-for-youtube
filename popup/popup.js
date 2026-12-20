@@ -1,6 +1,7 @@
 import { fetchAccounts } from '../src/accounts.js';
 import { getSettings, setSettings } from '../src/settings.js';
 import { authuserOf, isWatchUrl } from '../src/rules.js';
+import { newerRelease } from '../src/version.js';
 
 const t = (key, sub) => chrome.i18n.getMessage(key, sub) || key;
 const $ = (selector) => document.querySelector(selector);
@@ -196,6 +197,37 @@ async function toggleMirror() {
   await setSettings({ mirrorHistory });
 }
 
+const LAST_KEYS = { watch: 'lastWatch', like: 'lastLike', removelike: 'lastUnlike', dislike: 'lastDislike' };
+
+function ago(at) {
+  const minutes = Math.round((Date.now() - at) / 60000);
+  const format = new Intl.RelativeTimeFormat(chrome.i18n.getUILanguage(), { numeric: 'auto' });
+  if (minutes < 1) return format.format(0, 'second');
+  if (minutes < 60) return format.format(-minutes, 'minute');
+  if (minutes < 48 * 60) return format.format(-Math.round(minutes / 60), 'hour');
+  return format.format(-Math.round(minutes / 1440), 'day');
+}
+
+/** "Added: <title>, 3 minutes ago", so a silent break on YouTube's side shows up here. */
+function renderLastMirror(last) {
+  const line = $('#lastMirror');
+  line.hidden = !last;
+  if (!last) return;
+  line.classList.toggle('failed', !last.ok);
+  const what = el('span', 'what', last.ok ? t(LAST_KEYS[last.kind], last.title || last.videoId) : t('lastFailed'));
+  what.title = what.textContent;
+  line.replaceChildren(what, el('span', 'when', ago(last.at)));
+}
+
+async function renderUpdate() {
+  const release = await newerRelease(chrome.runtime.getManifest().version);
+  const link = $('#update');
+  link.hidden = !release;
+  if (!release) return;
+  link.href = release.url;
+  link.textContent = t('updateAvailable', release.version);
+}
+
 function render() {
   const { enabled } = state.settings;
   $('#mirror').setAttribute('aria-checked', String(state.settings.mirrorHistory));
@@ -219,6 +251,11 @@ document.addEventListener('keydown', (event) => {
 });
 
 localize();
+chrome.storage.local.get('lastMirror').then(({ lastMirror }) => renderLastMirror(lastMirror));
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes.lastMirror) renderLastMirror(changes.lastMirror.newValue);
+});
+renderUpdate();
 $('#toggle').addEventListener('click', toggle);
 $('#theme').addEventListener('click', cycleTheme);
 $('#mirror').addEventListener('click', toggleMirror);
