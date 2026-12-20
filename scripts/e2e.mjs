@@ -49,6 +49,31 @@ await check('https://www.youtube.com/watch?v=dQw4w9WgXcQ&authuser=0', 'authuser=
   await page.close();
 }
 
+{
+  // Right-click menu, driven through the worker because automation can't open native menus.
+  const page = await context.newPage();
+  await page.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ', { waitUntil: 'domcontentloaded' });
+  const seeked = await page.waitForFunction(() => {
+    const v = document.querySelector('video');
+    if (!v || v.readyState < 1) return false;
+    v.muted = true; v.currentTime = 30; return true;
+  }, null, { timeout: 30000 }).then(() => true, () => false);
+  const opened = await worker.evaluate(async ({ pageUrl }) => {
+    const [tab] = await chrome.tabs.query({ url: 'https://www.youtube.com/watch*' });
+    const a = await self.relay.handleMenuClick({ menuItemId: 'continue-other', pageUrl }, tab);
+    const b = await self.relay.handleMenuClick({ menuItemId: 'open-browse', linkUrl: 'https://youtu.be/aqz-KE-bpKQ' }, tab);
+    return [a.pendingUrl ?? a.url, b.pendingUrl ?? b.url];
+  }, { pageUrl: page.url() });
+  const want = [seeked ? /authuser=0&t=3\ds/ : /authuser=0/, /watch\?v=aqz-KE-bpKQ&authuser=0/];
+  opened.forEach((url, i) => {
+    const ok = want[i].test(url);
+    if (!ok) failures++;
+    console.log(`${ok ? 'PASS' : 'FAIL'} menu ${i ? 'open on browse account' : 'continue on other account'}\n   opened: ${url}`);
+  });
+  console.log(`   (video seek ${seeked ? 'worked' : 'unavailable in headless, time not checked'})`);
+  await page.close();
+}
+
 if (shots) {
   // Fake two signed-in accounts so the popup can be seen in its normal state.
   await context.route('https://accounts.google.com/ListAccounts*', (route) => route.fulfill({

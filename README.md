@@ -36,6 +36,8 @@ Works in Chrome, Arc, Brave, Edge and other Chromium browsers.
 - A plain click in your home tab plays the video right there, on your browse account.
 - Links from other apps and chats open on your watch account too.
 - Tabs playing on your watch account get a small amber dot on the Relay icon.
+- **Right-click** a video link to open it on either account on purpose, or right-click a video page and choose
+  **Continue this video on your other account**: it pauses here and picks up at the same second there.
 
 ## Settings
 
@@ -81,7 +83,8 @@ two account numbers. [Read the code](src/), it's short.
 
 İki Google hesabın var: biri zevkini bilen ana hesap, diğeri YouTube Premium'lu hesap. Relay ile ana sayfada
 ana hesabınla gezersin; ⌘-tık, orta tık veya "yeni sekmede aç" ile açtığın videolar Premium hesabında
-reklamsız oynar. Ana sekmen ana hesapta kalır.
+reklamsız oynar. Ana sekmen ana hesapta kalır. Sağ tık menüsüyle bir videoyu istediğin hesapta açabilir ya da izlediğin videoya
+diğer hesapta kaldığın saniyeden devam edebilirsin.
 
 **Kurulum:** [Son sürümden](../../releases/latest) `relay-for-youtube.zip` dosyasını indirip aç.
 `chrome://extensions` sayfasında **Geliştirici modu**'nu aç, **Paketlenmemiş öğe yükle** ile klasörü seç.

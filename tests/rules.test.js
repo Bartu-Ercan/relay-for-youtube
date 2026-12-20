@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildRules, authuserOf, isWatchUrl, accountsRule, RULE_IDS, ACCOUNTS_RULE_ID, WATCH_RE, BROWSE_RE, HAS_AUTHUSER_RE } from '../src/rules.js';
+import { buildRules, authuserOf, isWatchUrl, accountsRule, withAuthuser, RULE_IDS, ACCOUNTS_RULE_ID, WATCH_RE, BROWSE_RE, HAS_AUTHUSER_RE } from '../src/rules.js';
 
 const on = { enabled: true, browseIndex: 0, watchIndex: 1 };
 const re = (s) => new RegExp(s);
@@ -60,4 +60,15 @@ test('account list request drops the Origin header, only for this extension', ()
   assert.deepEqual(rule.condition.initiatorDomains, ['abcdefghijklmnop']);
   assert.equal(rule.condition.urlFilter, '|https://accounts.google.com/ListAccounts');
   assert.deepEqual(rule.condition.resourceTypes, ['xmlhttprequest']);
+});
+
+test('withAuthuser pins video links to an account', () => {
+  assert.equal(withAuthuser('https://www.youtube.com/watch?v=abc&pp=x', 1), 'https://www.youtube.com/watch?v=abc&pp=x&authuser=1');
+  assert.equal(withAuthuser('https://www.youtube.com/watch?v=abc&authuser=1', 0), 'https://www.youtube.com/watch?v=abc&authuser=0');
+  assert.equal(withAuthuser('https://youtube.com/shorts/abc', 2), 'https://youtube.com/shorts/abc?authuser=2');
+  assert.equal(withAuthuser('https://youtu.be/abc?t=42', 1), 'https://www.youtube.com/watch?v=abc&t=42&authuser=1');
+  assert.equal(withAuthuser('https://www.youtube.com/watch?v=abc', 1, 95.7), 'https://www.youtube.com/watch?v=abc&authuser=1&t=95s');
+  assert.equal(withAuthuser('https://www.youtube.com/feed/subscriptions', 1), null);
+  assert.equal(withAuthuser('https://example.com/watch?v=abc', 1), null);
+  assert.equal(withAuthuser('not a url', 1), null);
 });

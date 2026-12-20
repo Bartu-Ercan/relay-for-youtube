@@ -59,5 +59,14 @@
   },
   "statusOff": {
     "message": "Relay kapalı. YouTube en son seçtiğin hesabı kullanır."
+  },
+  "menuOpenWatch": {
+    "message": "Yeni sekmede izleme hesabınla aç"
+  },
+  "menuOpenBrowse": {
+    "message": "Yeni sekmede gezinme hesabınla aç"
+  },
+  "menuContinueOther": {
+    "message": "Bu videoya diğer hesabında devam et"
   }
 }

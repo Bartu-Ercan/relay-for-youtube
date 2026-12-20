@@ -68,3 +68,30 @@ export function authuserOf(url) {
 export function isWatchUrl(url) {
   return new RegExp(WATCH_RE).test(url);
 }
+
+/**
+ * A video link pinned to an account, for opening it on purpose (the context menu).
+ * youtu.be short links become /watch links; `seconds` resumes playback there.
+ * @returns {string|null} null when the link isn't a YouTube video
+ */
+export function withAuthuser(link, index, seconds) {
+  let url;
+  try {
+    url = new URL(link);
+  } catch {
+    return null;
+  }
+  if (url.hostname === 'youtu.be') {
+    const id = url.pathname.slice(1);
+    if (!id) return null;
+    const watch = new URL('https://www.youtube.com/watch');
+    watch.searchParams.set('v', id);
+    for (const [key, value] of url.searchParams) watch.searchParams.set(key, value);
+    url = watch;
+  }
+  if (!isWatchUrl(url.href)) return null;
+  if (seconds !== undefined) url.searchParams.delete('t');
+  url.searchParams.set('authuser', String(index));
+  if (seconds !== undefined) url.searchParams.set('t', `${Math.floor(seconds)}s`);
+  return url.href;
+}

@@ -59,5 +59,14 @@
   },
   "statusOff": {
     "message": "Relay is off. YouTube uses whichever account you last picked."
+  },
+  "menuOpenWatch": {
+    "message": "Open in new tab on your watch account"
+  },
+  "menuOpenBrowse": {
+    "message": "Open in new tab on your browse account"
+  },
+  "menuContinueOther": {
+    "message": "Continue this video on your other account"
   }
 }
