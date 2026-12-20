@@ -6,6 +6,12 @@ const t = (key, sub) => chrome.i18n.getMessage(key, sub) || key;
 const $ = (selector) => document.querySelector(selector);
 const MANUAL_SLOTS = [0, 1, 2, 3, 4];
 const OTHER = { browse: 'watch', watch: 'browse' };
+const THEMES = ['auto', 'light', 'dark'];
+const THEME_ICONS = {
+  auto: '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 2.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>',
+  light: '<svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 1.75v1.5M9 14.75v1.5M1.75 9h1.5M14.75 9h1.5M3.87 3.87l1.06 1.06M13.07 13.07l1.06 1.06M3.87 14.13l1.06-1.06M13.07 4.93l1.06-1.06" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+  dark: '<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M14.9 11.2A6.25 6.25 0 0 1 6.8 3.1a6.25 6.25 0 1 0 8.1 8.1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
+};
 
 const state = { settings: null, accounts: [], open: null, saved: false };
 
@@ -163,8 +169,37 @@ async function renderStatus() {
   $('#statusText').textContent = t(key);
 }
 
+function renderTheme() {
+  const { theme } = state.settings;
+  const root = document.documentElement;
+  if (theme === 'auto') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  localStorage.setItem('relay-theme', theme);
+  const button = $('#theme');
+  button.innerHTML = THEME_ICONS[theme];
+  const label = t(`theme_${theme}`);
+  button.setAttribute('aria-label', label);
+  button.title = label;
+}
+
+async function cycleTheme() {
+  const theme = THEMES[(THEMES.indexOf(state.settings.theme) + 1) % THEMES.length];
+  state.settings = { ...state.settings, theme };
+  renderTheme();
+  await setSettings({ theme });
+}
+
+async function toggleMirror() {
+  const mirrorHistory = !state.settings.mirrorHistory;
+  state.settings = { ...state.settings, mirrorHistory };
+  render();
+  await setSettings({ mirrorHistory });
+}
+
 function render() {
   const { enabled } = state.settings;
+  $('#mirror').setAttribute('aria-checked', String(state.settings.mirrorHistory));
+  renderTheme();
   document.body.classList.toggle('off', !enabled);
   $('#toggle').setAttribute('aria-checked', String(enabled));
   renderSeat('browse');
@@ -185,6 +220,8 @@ document.addEventListener('keydown', (event) => {
 
 localize();
 $('#toggle').addEventListener('click', toggle);
+$('#theme').addEventListener('click', cycleTheme);
+$('#mirror').addEventListener('click', toggleMirror);
 state.settings = await getSettings();
 render();
 state.accounts = await fetchAccounts();

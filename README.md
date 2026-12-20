@@ -36,6 +36,8 @@ Works in Chrome, Arc, Brave, Edge and other Chromium browsers.
 - A plain click in your home tab plays the video right there, on your browse account.
 - Links from other apps and chats open on your watch account too.
 - Tabs playing on your watch account get a small amber dot on the Relay icon.
+- Your browse account keeps learning: once you've really watched a video (30 seconds, or half of a short one;
+  skipping ahead doesn't count), Relay adds it to that account's watch history too. Turn this off in the popup.
 - **Right-click** a video link to open it on either account on purpose, or right-click a video page and choose
   **Continue this video on your other account**: it pauses here and picks up at the same second there.
 
@@ -48,11 +50,15 @@ Works in Chrome, Arc, Brave, Edge and other Chromium browsers.
 
 Click an account to swap it for another one signed in to the browser. Pick the same account for
 both and Relay steps aside; the switch turns it off completely. Changes apply to tabs you open afterwards.
+The button next to the switch picks the popup's theme: like the system, light or dark.
 
 ## Good to know
 
-- **Your watch history goes to the watch account.** YouTube learns your taste mostly from what you watch,
-  so over time your browse account's home feed gets fewer signals to work with.
+- **How your browse account keeps learning.** YouTube learns your taste mostly from what you watch. When a
+  video plays on your watch account, Relay asks YouTube for the same video as your browse account and sends
+  the two playback reports YouTube's own player sends (the method behind yt-dlp's `--mark-watched`). The video
+  then shows up in your browse account's history. These are internal YouTube endpoints: they could change,
+  and each mirrored video may count as one extra view for its creator. Turn it off in the popup if you'd rather not.
 - Relay doesn't block ads. Videos are ad-free only if the watch account has YouTube Premium.
 - Brand accounts (several channels under one Google account) and YouTube Music aren't supported.
 - If the account list can't be read, Relay shows *Account 1, Account 2…* in the order of Google's account menu.
@@ -75,8 +81,8 @@ Opening a video inside a tab doesn't reload the page, so a tab stays on the acco
 ## Privacy
 
 Relay has no server and collects nothing. It reads the list of signed-in accounts from Google, inside your
-browser, to show names and photos. It stores three settings in Chrome's sync storage: on or off, and the
-two account numbers. [Read the code](src/), it's short.
+browser, to show names and photos. When history mirroring is on, it talks to YouTube only, as described above.
+It stores five settings in Chrome's sync storage: on or off, the two account numbers, history mirroring and the theme. [Read the code](src/), it's short.
 
 <details>
 <summary><b>Türkçe</b></summary>
@@ -90,8 +96,11 @@ diğer hesapta kaldığın saniyeden devam edebilirsin.
 `chrome://extensions` sayfasında **Geliştirici modu**'nu aç, **Paketlenmemiş öğe yükle** ile klasörü seç.
 Relay ikonuna tıklayıp gezdiğin ve izlediğin hesabı kontrol et.
 
-**Bilmen gereken:** İzleme geçmişin izleme hesabına yazılır, bu yüzden ana hesabının önerileri zamanla daha
-az sinyal alır. Relay reklam engellemez; reklamsızlık izleme hesabındaki Premium'dan gelir.
+**Ana hesabın öğrenmeye devam eder:** Bir videoyu gerçekten izlediğinde (30 saniye ya da kısa videonun yarısı;
+ileri sarmak sayılmaz) Relay onu ana hesabının geçmişine de yazar, önerilerin canlı kalır. Popup'tan kapatılabilir.
+
+**Bilmen gereken:** Relay reklam engellemez; reklamsızlık izleme hesabındaki Premium'dan gelir. Geçmişe yazma
+YouTube'un resmi olmayan uç noktalarını kullanır; YouTube değiştirirse bozulabilir.
 </details>
 
 ## Development

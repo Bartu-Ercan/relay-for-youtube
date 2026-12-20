@@ -5,11 +5,15 @@
   <meta name="color-scheme" content="light dark">
   <title>Relay</title>
   <link rel="stylesheet" href="popup.css">
+  <script src="theme-init.js"></script>
 </head>
 <body>
   <header class="top">
     <h1 class="mark">Relay</h1>
-    <button class="switch" id="toggle" role="switch" aria-checked="true" data-i18n-label="toggleLabel"><span class="knob"></span></button>
+    <div class="tools">
+      <button class="theme" id="theme" type="button"></button>
+      <button class="switch" id="toggle" role="switch" aria-checked="true" data-i18n-label="toggleLabel"><span class="knob"></span></button>
+    </div>
   </header>
   <p class="lede" data-i18n="lede"></p>
 
@@ -18,6 +22,14 @@
     <div class="seat" data-seat="browse"></div>
     <div class="seat" data-seat="watch"></div>
   </section>
+
+  <label class="option" for="mirror">
+    <span class="option-text">
+      <span class="option-title" data-i18n="mirrorTitle"></span>
+      <span class="option-hint" data-i18n="mirrorHint"></span>
+    </span>
+    <button class="switch small" id="mirror" role="switch" aria-checked="true"><span class="knob"></span></button>
+  </label>
 
   <p class="note" id="note" role="status" hidden></p>
 

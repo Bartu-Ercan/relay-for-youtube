@@ -1,12 +1,12 @@
 {
   "name": "relay",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Browse YouTube on one Google account, watch on another.",
   "scripts": {
     "test": "node --test tests/*.test.js",
-    "pack": "rm -f relay-for-youtube.zip && zip -qr relay-for-youtube.zip manifest.json LICENSE src popup icons/*.png _locales"
+    "pack": "rm -f relay-for-youtube.zip && zip -qr relay-for-youtube.zip manifest.json LICENSE src content popup icons/*.png _locales"
   },
   "license": "MIT",
   "devDependencies": {

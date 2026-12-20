@@ -68,5 +68,20 @@
   },
   "menuContinueOther": {
     "message": "Bu videoya diğer hesabında devam et"
+  },
+  "mirrorTitle": {
+    "message": "Gezinme hesabın öğrenmeye devam etsin"
+  },
+  "mirrorHint": {
+    "message": "İzlediğin videolar onun geçmişine de yazılır."
+  },
+  "theme_auto": {
+    "message": "Tema: sistemle aynı"
+  },
+  "theme_light": {
+    "message": "Tema: açık"
+  },
+  "theme_dark": {
+    "message": "Tema: koyu"
   }
 }

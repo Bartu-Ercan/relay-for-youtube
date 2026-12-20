@@ -68,5 +68,20 @@
   },
   "menuContinueOther": {
     "message": "Continue this video on your other account"
+  },
+  "mirrorTitle": {
+    "message": "Keep your browse account learning"
+  },
+  "mirrorHint": {
+    "message": "Videos you watch also go into its history."
+  },
+  "theme_auto": {
+    "message": "Theme: match the system"
+  },
+  "theme_light": {
+    "message": "Theme: light"
+  },
+  "theme_dark": {
+    "message": "Theme: dark"
   }
 }

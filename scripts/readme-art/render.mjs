@@ -8,8 +8,8 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '../..');
 const out = path.join(root, 'docs/images');
 const fakeAccounts = JSON.stringify(['gaia.l.a.r', [
-  ['gaia.l.a', 1, 'Deniz Kaya', 'deniz.kaya@gmail.com', '', 1, 1, 0],
-  ['gaia.l.a', 1, 'Deniz Kaya', 'deniz.premium@gmail.com', '', 0, 0, 1],
+  ['gaia.l.a', 1, 'Bartu Ercan', 'bartu@example.com', '', 1, 1, 0],
+  ['gaia.l.a', 1, 'Bartu Ercan', 'bartu.premium@example.com', '', 0, 0, 1],
 ]]);
 
 const context = await chromium.launchPersistentContext(mkdtempSync(path.join(tmpdir(), 'relay-art-')), {

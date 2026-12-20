@@ -50,6 +50,21 @@ await check('https://www.youtube.com/watch?v=dQw4w9WgXcQ&authuser=0', 'authuser=
 }
 
 {
+  // Content scripts: the page script is loaded and the bridge answers it with settings.
+  const page = await context.newPage();
+  await page.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ', { waitUntil: 'domcontentloaded' });
+  const handshake = await page.evaluate(() => new Promise((resolve) => {
+    document.addEventListener('relay:settings', (e) => resolve({ core: typeof RelayMirrorCore, settings: JSON.parse(e.detail) }), { once: true });
+    document.dispatchEvent(new CustomEvent('relay:hello'));
+    setTimeout(() => resolve(null), 3000);
+  }));
+  const ok = handshake?.core === 'object' && handshake.settings.mirrorHistory === true && handshake.settings.watchIndex === 1;
+  if (!ok) failures++;
+  console.log(`${ok ? 'PASS' : 'FAIL'} history mirroring scripts load and receive settings\n   ${JSON.stringify(handshake)}`);
+  await page.close();
+}
+
+{
   // Right-click menu, driven through the worker because automation can't open native menus.
   const page = await context.newPage();
   await page.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ', { waitUntil: 'domcontentloaded' });
@@ -58,13 +73,23 @@ await check('https://www.youtube.com/watch?v=dQw4w9WgXcQ&authuser=0', 'authuser=
     if (!v || v.readyState < 1) return false;
     v.muted = true; v.currentTime = 30; return true;
   }, null, { timeout: 30000 }).then(() => true, () => false);
+  const at = await page.evaluate(() => {
+    const v = document.querySelector('video');
+    v?.pause();
+    return v ? v.currentTime : 0;
+  });
   const opened = await worker.evaluate(async ({ pageUrl }) => {
     const [tab] = await chrome.tabs.query({ url: 'https://www.youtube.com/watch*' });
     const a = await self.relay.handleMenuClick({ menuItemId: 'continue-other', pageUrl }, tab);
     const b = await self.relay.handleMenuClick({ menuItemId: 'open-browse', linkUrl: 'https://youtu.be/aqz-KE-bpKQ' }, tab);
     return [a.pendingUrl ?? a.url, b.pendingUrl ?? b.url];
   }, { pageUrl: page.url() });
-  const want = [seeked ? /authuser=0&t=3\ds/ : /authuser=0/, /watch\?v=aqz-KE-bpKQ&authuser=0/];
+  // The player can move the playhead by itself in headless Chromium, so compare with where it was.
+  const near = (url) => Math.abs(Number(url.match(/[?&]t=(\d+)s/)?.[1] ?? -99) - at) <= 2;
+  const want = [
+    { test: (url) => /authuser=0/.test(url) && (!seeked || at < 2 || near(url)) },
+    /watch\?v=aqz-KE-bpKQ&authuser=0/,
+  ];
   opened.forEach((url, i) => {
     const ok = want[i].test(url);
     if (!ok) failures++;
@@ -79,8 +104,8 @@ if (shots) {
   await context.route('https://accounts.google.com/ListAccounts*', (route) => route.fulfill({
     contentType: 'application/json',
     body: JSON.stringify(['gaia.l.a.r', [
-      ['gaia.l.a', 1, 'Deniz Kaya', 'deniz.kaya@gmail.com', '', 1, 1, 0],
-      ['gaia.l.a', 1, 'Deniz (Premium)', 'deniz.premium@gmail.com', '', 1, 1, 1],
+      ['gaia.l.a', 1, 'Bartu Ercan', 'bartu@example.com', '', 1, 1, 0],
+      ['gaia.l.a', 1, 'Bartu Ercan', 'bartu.premium@example.com', '', 0, 0, 1],
     ]]),
   }));
   const popup = await context.newPage();
@@ -98,6 +123,19 @@ if (shots) {
   await popup.waitForTimeout(300);
   await popup.screenshot({ path: path.join(shots, 'popup-picker.png'), fullPage: true });
   await popup.keyboard.press('Escape');
+  await popup.emulateMedia({ colorScheme: 'dark' });
+  await popup.click('#theme'); // auto -> light, while the system is dark
+  await popup.waitForTimeout(300);
+  const forced = await popup.evaluate(() => [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor]);
+  await popup.screenshot({ path: path.join(shots, 'popup-forced-light.png'), fullPage: true });
+  await popup.reload();
+  await popup.waitForTimeout(600);
+  const kept = await popup.evaluate(() => document.documentElement.dataset.theme);
+  const themeOk = forced[0] === 'light' && forced[1] === 'rgb(242, 243, 245)' && kept === 'light';
+  if (!themeOk) failures++;
+  console.log(`${themeOk ? 'PASS' : 'FAIL'} theme picker overrides the system and is remembered\n   ${forced.join(' ')} after reload: ${kept}`);
+  await popup.click('#theme'); // light -> dark
+  await popup.click('#theme'); // dark -> auto
   await popup.click('#toggle');
   await popup.waitForTimeout(400);
   await popup.screenshot({ path: path.join(shots, 'popup-off.png'), fullPage: true });
