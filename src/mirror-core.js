@@ -39,6 +39,48 @@
   }
 
   /**
+   * The text of a request body. YouTube gzips its API request bodies, so gzip is unpacked.
+   * @returns {Promise<string|undefined>} undefined when the body can't be read
+   */
+  async function decodeBody(body) {
+    if (body === undefined || body === null) return undefined;
+    if (typeof body === 'string') return body;
+    let bytes;
+    if (body instanceof Blob) bytes = new Uint8Array(await body.arrayBuffer());
+    else if (body instanceof ArrayBuffer) bytes = new Uint8Array(body);
+    else if (ArrayBuffer.isView(body)) bytes = new Uint8Array(body.buffer, body.byteOffset, body.byteLength);
+    else return undefined;
+    if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);
+    try {
+      return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    } catch {
+      return undefined;
+    }
+  }
+
+  const PAGE_PATHS = /^\/($|watch$|shorts\/|feed\/|results|@|channel\/|c\/|user\/|playlist|hashtag\/)/;
+
+  /**
+   * The same YouTube page address with the tab's account in it (`authuser`), so a reload,
+   * a duplicated tab or a restored session opens on the same account. YouTube removes the
+   * parameter after loading; Relay puts it back.
+   * @returns {string|null} null when the address should stay as it is
+   */
+  function withAccount(url, base, index) {
+    if (url === undefined || url === null || index === null || index === undefined) return null;
+    let target;
+    try {
+      target = new URL(url, base);
+    } catch {
+      return null;
+    }
+    if (target.origin !== new URL(base).origin || !PAGE_PATHS.test(target.pathname)) return null;
+    if (target.searchParams.has('authuser')) return null;
+    target.searchParams.set('authuser', String(index));
+    return target.href;
+  }
+
+  /**
    * Recognises YouTube's own like / remove-like / dislike API calls.
    * @returns {{action: 'like'|'removelike'|'dislike', videoId: string} | null}
    */
@@ -97,5 +139,5 @@
     }
   }
 
-  root.RelayMirrorCore = { makeCpn, statsUrl, videoIdFrom, likeAction, WatchTracker };
+  root.RelayMirrorCore = { makeCpn, statsUrl, videoIdFrom, likeAction, decodeBody, withAccount, WatchTracker };
 })(globalThis);

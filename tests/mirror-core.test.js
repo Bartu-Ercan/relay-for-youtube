@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 // mirror-core.js is a classic script (it runs in YouTube's page), so load it the way the page does.
-const sandbox = { URL };
+const sandbox = { URL, TextEncoder, TextDecoder, DecompressionStream, Blob, Response, ArrayBuffer, Uint8Array };
 vm.runInNewContext(readFileSync(new URL('../src/mirror-core.js', import.meta.url), 'utf8'), sandbox);
 const { WatchTracker, statsUrl, videoIdFrom, makeCpn } = sandbox.RelayMirrorCore;
 
@@ -109,4 +109,32 @@ test('likeAction recognises YouTube rating calls', () => {
   assert.equal(likeAction('/youtubei/v1/like/like', 'not json'), null);
   assert.equal(likeAction('/youtubei/v1/like/like', JSON.stringify({ target: {} })), null);
   assert.equal(likeAction('/youtubei/v1/like/like', undefined), null);
+});
+
+test('decodeBody reads plain and gzip-compressed request bodies', async () => {
+  const { decodeBody } = sandbox.RelayMirrorCore;
+  const { gzipSync } = await import('node:zlib');
+  const json = JSON.stringify({ target: { videoId: 'abc' } });
+  assert.equal(await decodeBody(json), json);
+  assert.equal(await decodeBody(new TextEncoder().encode(json)), json);
+  assert.equal(await decodeBody(new Uint8Array(gzipSync(json))), json);
+  const gz = gzipSync(json);
+  assert.equal(await decodeBody(gz.buffer.slice(gz.byteOffset, gz.byteOffset + gz.byteLength)), json);
+  assert.equal(await decodeBody(new Blob([gz])), json);
+  assert.equal(await decodeBody(undefined), undefined);
+  assert.equal(await decodeBody(new Uint8Array([0x1f, 0x8b, 1, 2, 3])), undefined);
+});
+
+test('withAccount keeps the tab account in YouTube page addresses', () => {
+  const { withAccount } = sandbox.RelayMirrorCore;
+  const base = 'https://www.youtube.com/';
+  assert.equal(withAccount('/watch?v=abc', base, 0), 'https://www.youtube.com/watch?v=abc&authuser=0');
+  assert.equal(withAccount('https://www.youtube.com/', base, 1), 'https://www.youtube.com/?authuser=1');
+  assert.equal(withAccount('/feed/subscriptions#x', base, 2), 'https://www.youtube.com/feed/subscriptions?authuser=2#x');
+  assert.equal(withAccount('/watch?v=abc&authuser=1', base, 0), null, 'an explicit account wins');
+  assert.equal(withAccount('https://accounts.google.com/x', base, 0), null);
+  assert.equal(withAccount('/signin?x=1', base, 0), null);
+  assert.equal(withAccount('/embed/abc', base, 0), null);
+  assert.equal(withAccount(undefined, base, 0), null);
+  assert.equal(withAccount('/watch?v=abc', base, null), null);
 });

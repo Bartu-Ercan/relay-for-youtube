@@ -80,6 +80,8 @@ browser, with Chrome's `declarativeNetRequest` rules:
 | Sign-in, embeds, redirects, everything else | left as it is |
 
 Opening a video inside a tab doesn't reload the page, so a tab stays on the account it was opened with.
+YouTube removes `authuser` from the address after a page loads; Relay puts it back, so reloading a tab,
+duplicating it or restoring it after a restart keeps it on the same account.
 
 ## Privacy
 

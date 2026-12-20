@@ -3,7 +3,7 @@
 // account's recommendations keep learning: videos really watched, and likes/dislikes.
 // The video plays once, here; only YouTube's own reports and rating calls are repeated.
 (() => {
-  const { WatchTracker, statsUrl, videoIdFrom, likeAction, makeCpn } = globalThis.RelayMirrorCore;
+  const { WatchTracker, statsUrl, videoIdFrom, likeAction, decodeBody, withAccount, makeCpn } = globalThis.RelayMirrorCore;
   const nativeFetch = window.fetch.bind(window); // Relay's own calls must not pass through the wrapper below
   const tracker = new WatchTracker();
   const sessions = new Map(); // videoId -> Promise<{ cpn, playback, watchtime } | null>
@@ -11,10 +11,32 @@
 
   document.addEventListener('relay:settings', (event) => {
     try { settings = JSON.parse(event.detail); } catch { settings = null; }
+    pinLocation();
   });
   document.dispatchEvent(new CustomEvent('relay:hello'));
 
   const pageAccount = () => Number(window.ytcfg?.get?.('SESSION_INDEX') ?? 0);
+  const knownAccount = () => {
+    const index = window.ytcfg?.get?.('SESSION_INDEX');
+    return index === undefined || index === null || index === '' ? null : Number(index);
+  };
+
+  // Keep this tab's account in its address. YouTube drops `authuser` after loading, and without it a
+  // reload would follow Relay's rules (a video page goes to the watch account) instead of staying put.
+  const { pushState, replaceState } = history;
+  const pinned = (url) => (settings?.enabled ? withAccount(url ?? location.href, location.href, knownAccount()) : null);
+  history.pushState = function relayPushState(state, title, url) {
+    return pushState.call(this, state, title, pinned(url) ?? url);
+  };
+  history.replaceState = function relayReplaceState(state, title, url) {
+    return replaceState.call(this, state, title, pinned(url) ?? url);
+  };
+  function pinLocation() {
+    const url = pinned(location.href);
+    if (url) replaceState.call(history, history.state, '', url);
+  }
+  document.addEventListener('yt-navigate-finish', pinLocation);
+  document.addEventListener('DOMContentLoaded', pinLocation);
   const mirroring = () => Boolean(settings?.enabled && settings.mirrorHistory
     && settings.browseIndex !== settings.watchIndex && pageAccount() === settings.watchIndex);
 
@@ -89,7 +111,7 @@
 
   /** Watches YouTube's own rating calls; after one succeeds here, it is repeated for the browse account. */
   function watchRating(url, bodyPromise, responsePromise) {
-    Promise.all([bodyPromise, responsePromise]).then(([body, ok]) => {
+    Promise.all([bodyPromise.then(decodeBody), responsePromise]).then(([body, ok]) => {
       const like = ok && likeAction(url, body);
       if (like) mirrorLike(like);
     }).catch(() => {});
@@ -98,9 +120,9 @@
   window.fetch = function relayFetch(input, init) {
     const url = input instanceof Request ? input.url : String(input);
     if (!url.includes('/youtubei/v1/like/') || !mirroring()) return nativeFetch(input, init);
-    // Read the body before the request consumes it.
-    const body = typeof init?.body === 'string' ? Promise.resolve(init.body)
-      : input instanceof Request ? input.clone().text() : Promise.resolve(undefined);
+    // Read the body before the request consumes it. YouTube passes a Request with a gzipped body.
+    const body = init?.body !== undefined ? Promise.resolve(init.body)
+      : input instanceof Request ? input.clone().arrayBuffer() : Promise.resolve(undefined);
     const response = nativeFetch(input, init);
     watchRating(url, body, response.then((r) => r.ok));
     return response;
@@ -116,7 +138,7 @@
     const url = xhrUrls.get(this);
     if (url?.includes('/youtubei/v1/like/') && mirroring()) {
       const done = new Promise((resolve) => this.addEventListener('loadend', () => resolve(this.status >= 200 && this.status < 300)));
-      watchRating(url, Promise.resolve(typeof body === 'string' ? body : undefined), done);
+      watchRating(url, Promise.resolve(body), done);
     }
     return send.call(this, body);
   };

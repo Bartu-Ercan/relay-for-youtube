@@ -72,14 +72,21 @@ await check('https://www.youtube.com/watch?v=dQw4w9WgXcQ&authuser=0', 'authuser=
   const calls = [];
   await context.route('https://www.youtube.com/youtubei/v1/like/**', async (route) => {
     const req = route.request();
-    calls.push({ authUser: req.headers()['x-goog-authuser'] ?? null, auth: (req.headers().authorization ?? '').split(' ')[0], videoId: JSON.parse(req.postData() || '{}').target?.videoId });
+    let videoId = 'gzip';
+    try { videoId = JSON.parse(req.postData() || '{}').target?.videoId; } catch { /* YouTube's own call is gzipped */ }
+    calls.push({ authUser: req.headers()['x-goog-authuser'] ?? null, auth: (req.headers().authorization ?? '').split(' ')[0], videoId });
     await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
   });
   const page = await context.newPage();
   await page.goto('https://www.youtube.com/watch?v=dQw4w9WgXcQ', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.ytcfg?.get?.('INNERTUBE_CONTEXT'), null, { timeout: 30000 });
   await page.waitForTimeout(500);
-  await page.evaluate(() => fetch('/youtubei/v1/like/like?prettyPrint=false', { method: 'POST', body: JSON.stringify({ context: ytcfg.get('INNERTUBE_CONTEXT'), target: { videoId: 'fetchVid' } }) }));
+  // Like YouTube does it: a Request object whose body is gzipped JSON.
+  await page.evaluate(async () => {
+    const json = JSON.stringify({ context: ytcfg.get('INNERTUBE_CONTEXT'), target: { videoId: 'fetchVid' } });
+    const body = await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    await fetch(new Request('/youtubei/v1/like/like?prettyPrint=false', { method: 'POST', body, headers: { 'Content-Encoding': 'gzip' } }));
+  });
   await page.evaluate(() => new Promise((resolve) => {
     const x = new XMLHttpRequest();
     x.open('POST', '/youtubei/v1/like/removelike');
