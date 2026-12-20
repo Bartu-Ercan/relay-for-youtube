@@ -5,7 +5,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const ext = path.resolve(import.meta.dirname, '..');
+const ext = process.env.RELAY_EXT ?? path.resolve(import.meta.dirname, '..');
 const shots = process.argv[2];
 const context = await chromium.launchPersistentContext(mkdtempSync(path.join(tmpdir(), 'relay-')), {
   channel: 'chromium',
